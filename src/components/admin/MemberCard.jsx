@@ -34,12 +34,11 @@ export default function MemberCard({
     user?.subscription?.subscription?.[
       user?.subscription?.subscription?.length - 1
     ];
-  const startDate = latestSubscription?.startDate
-    ? new Date(latestSubscription.startDate).toLocaleDateString()
-    : null;
-  const expiryDate = latestSubscription?.endDate
-    ? new Date(latestSubscription.endDate).toLocaleDateString()
-    : null;
+  // const latestActiveSubscription = user?.subscription?.subscription
+  const latestActiveSubscription = user?.subscription?.subscription.find((t) => t.status === "active")
+
+  const startDate = latestActiveSubscription ? new Date(latestActiveSubscription?.startDate).toLocaleDateString() : new Date(latestSubscription?.startDate).toLocaleDateString();
+  const expiryDate = latestActiveSubscription ?  new Date(latestActiveSubscription?.endDate).toLocaleDateString() : new Date(latestSubscription?.endDate).toLocaleDateString();
 
   const getDaysLeft = (endDate) => {
     if (!endDate) return null;
