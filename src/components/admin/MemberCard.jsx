@@ -116,30 +116,50 @@ export default function MemberCard({
 
   if (isExpired && isPTExpired) {
     messages.push(
-      `🔔 Dear ${name},\n\n` +
-      `This is to inform you that both your gym membership and personal training subscription have expired. Please renew them to continue enjoying our services.\n\n` +
-      `📋 Expired Details:\n` +
-      `💪 Gym Membership — ${membershipPlan} plan (expired on ${membershipEndDate})\n` +
-      `🏋️ Personal Training — ${ptPlan} plan (expired on ${ptEndDate})\n\n` +
-      `We miss you at the gym! 🥺 Renew now to regain access to your workouts, personalised guidance, and all club facilities.\n\n` +
-      `📲 For renewal, visit the front desk or contact us anytime. Let’s get you back on track! 💯`
+      // `🔔 Dear ${name},\n\n` +
+      // `This is to inform you that both your gym membership and personal training subscription have expired. Please renew them to continue enjoying our services.\n\n` +
+      // `📋 Expired Details:\n` +
+      // `💪 Gym Membership — ${membershipPlan} plan (expired on ${membershipEndDate})\n` +
+      // `🏋️ Personal Training — ${ptPlan} plan (expired on ${ptEndDate})\n\n` +
+      // `We miss you at the gym! 🥺 Renew now to regain access to your workouts, personalised guidance, and all club facilities.\n\n` +
+      // `📲 For renewal, visit the front desk or contact us anytime. Let’s get you back on track! 💯`
+      `🔔 প্রিয় গ্রাহক ${name},\n\n` +
+      `এই মর্মে আপনাকে জানানো হচ্ছে যে, আপনার জিম সদস্যপদ এবং পার্সোনাল ট্রেনিং সাবস্ক্রিপশন — উভয়ই মেয়াদোত্তীর্ণ হয়েছে। আমাদের পরিষেবা উপভোগ চালিয়ে যেতে অনুগ্রহ করে এগুলো নবায়ন করুন।\n\n` +
+      `📋 মেয়াদোত্তীর্ণ বিবরণ:\n` +
+      `💪 জিম সদস্যপদ — ${membershipPlan} প্ল্যান (${membershipEndDate}-এ মেয়াদ শেষ)\n` +
+      `🏋️ পার্সোনাল ট্রেনিং — ${ptPlan} প্ল্যান (${ptEndDate}-এ মেয়াদ শেষ)\n\n` +
+      `আমরা জিমে আপনাকে মিস করছি! 🥺 আপনার ওয়ার্কআউট, ব্যক্তিগতকৃত নির্দেশনা এবং ক্লাবের সমস্ত সুবিধা ফিরে পেতে এখনই নবায়ন করুন।\n\n` +
+      `📲 নবায়নের জন্য ফ্রন্ট ডেস্কে আসুন অথবা যেকোনো সময় আমাদের সাথে যোগাযোগ করুন। চলুন, আপনাকে আবার সঠিক পথে ফিরিয়ে আনি! 💯`
     );
   } else if (isExpired) {
     messages.push(
-      `🔔 Dear ${name},\n\n` +
-      `Your gym membership (${membershipPlan} plan) has expired on ${membershipEndDate}. 💔\n\n` +
-      `We’ve loved having you as a member and would love to see you back! Renew today to continue accessing.\n` +
-      `📞 Walk in or call us to renew your membership and keep your fitness journey going strong. 💪😊`
+      // `🔔 Dear ${name},\n\n` +
+      // `Your gym membership (${membershipPlan} plan) has expired on ${membershipEndDate}. 💔\n\n` +
+      // `We’ve loved having you as a member and would love to see you back! Renew today to continue accessing.\n` +
+      // `📞 Walk in or call us to renew your membership and keep your fitness journey going strong. 💪😊`
+
+      `🔔 প্রিয় গ্রাহক ${name},\n\n` +
+      `আপনার জিম সদস্যপদ (${membershipPlan} প্ল্যান) ${membershipEndDate}-এ মেয়াদোত্তীর্ণ হয়েছে। 💔\n\n` +
+      `আমাদের সদস্য হিসেবে আপনাকে পেয়ে আমরা আনন্দিত ছিলাম, এবং আপনাকে আবার আমাদের সাথে দেখতে চাই! সব সুবিধা ব্যবহার চালিয়ে যেতে আজই নবায়ন করুন।\n` +
+      `📞 সদস্যপদ নবায়নের জন্য সরাসরি চলে আসুন অথবা আমাদের কল করুন — আপনার ফিটনেস যাত্রা শক্তভাবে চালিয়ে যান। 💪😊`
     );
   } else if (isPTExpired) {
     messages.push(
-      `🔔 Dear ${name},\n\n` +
-      `Your personal training subscription (${ptPlan} plan) has expired on ${ptEndDate}. ⏰\n\n` +
-      `Don’t let your hard work stop! Renew your PT package to keep receiving:\n` +
-      `🔥 Customised workout plans\n` +
-      `🔥 One-on-one attention from your dedicated trainer\n` +
-      `🔥 Faster progress toward your fitness goals\n\n` +
-      `📲 Get in touch with us to renew and continue smashing your goals! 🏆`
+      // `🔔 Dear ${name},\n\n` +
+      // `Your personal training subscription (${ptPlan} plan) has expired on ${ptEndDate}. ⏰\n\n` +
+      // `Don’t let your hard work stop! Renew your PT package to keep receiving:\n` +
+      // `🔥 Customised workout plans\n` +
+      // `🔥 One-on-one attention from your dedicated trainer\n` +
+      // `🔥 Faster progress toward your fitness goals\n\n` +
+      // `📲 Get in touch with us to renew and continue smashing your goals! 🏆`
+
+      `🔔 প্রিয় গ্রাহক ${name},\n\n` +
+      `আপনার পার্সোনাল ট্রেনিং সাবস্ক্রিপশন (${ptPlan} প্ল্যান) ${ptEndDate}-এ মেয়াদোত্তীর্ণ হয়েছে। ⏰\n\n` +
+      `আপনার কঠোর পরিশ্রম থামিয়ে দেবেন না! নিচের সুবিধাগুলো পেতে আপনার পিটি প্যাকেজ নবায়ন করুন:\n` +
+      `🔥 কাস্টমাইজড ওয়ার্কআউট প্ল্যান\n` +
+      `🔥 আপনার ডেডিকেটেড ট্রেনারের একান্ত ব্যক্তিগত নজর\n` +
+      `🔥 আপনার ফিটনেস লক্ষ্যের দিকে দ্রুত অগ্রগতি\n\n` +
+      `📲 নবায়ন করতে এবং আপনার লক্ষ্য অর্জন চালিয়ে যেতে আমাদের সাথে যোগাযোগ করুন! 🏆`
     );
   }
 

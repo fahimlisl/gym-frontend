@@ -42,7 +42,10 @@ export default function Members() {
   const lockTitle = isReadOnly ? "Read-only access" : "";
 
   useEffect(() => {
-    const hasParams = searchParams.get("search") || searchParams.get("filter");
+    const hasParams =
+      searchParams.get("search") ||
+      searchParams.get("filter") ||
+      searchParams.get("gender");
     if (!hasParams) {
       const saved = sessionStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -53,6 +56,7 @@ export default function Members() {
 
   const search = searchParams.get("search") || "";
   const filter = searchParams.get("filter") || "all";
+  const gender = searchParams.get("gender") || "all";
 
   useEffect(() => {
     sessionStorage.setItem(STORAGE_KEY, searchParams.toString());
@@ -158,27 +162,72 @@ export default function Members() {
     return [...members].sort((a, b) => {
       const statusA = getLatestStatus(a);
       const statusB = getLatestStatus(b);
+
       const subA = getLatestSubscription(a);
       const subB = getLatestSubscription(b);
-      const dateA = subA?.createdAt ? new Date(subA.createdAt) : new Date(a.createdAt || 0);
-      const dateB = subB?.createdAt ? new Date(subB.createdAt) : new Date(b.createdAt || 0);
 
       const ptA = getLatestPTStatus(a);
       const ptB = getLatestPTStatus(b);
 
+      const daysExpiredA = getDaysExpired(a) || 0;
+      const daysExpiredB = getDaysExpired(b) || 0;
+
+      const ptDaysExpiredA = getPTDaysExpired(a) || 0;
+      const ptDaysExpiredB = getPTDaysExpired(b) || 0;
+
+      const dateA = subA?.createdAt ? new Date(subA.createdAt) : new Date(a.createdAt || 0);
+      const dateB = subB?.createdAt ? new Date(subB.createdAt) : new Date(b.createdAt || 0);
+
+      // Determine exact Priority Group
       const getPriority = (user, memberStatus, ptStatus) => {
         if (memberStatus === "expired") return 1;
         if (ptStatus === "expired") return 2;
         if (isMembershipExpiringSoon(user)) return 3;
         if (isPTExpiringSoon(user)) return 4;
-        if (memberStatus === "active") return 5;
-        return 6;
+        return 5; // Active or none
       };
 
       const priorityA = getPriority(a, statusA, ptA);
       const priorityB = getPriority(b, statusB, ptB);
 
+      // If they are in different priority groups, sort by priority group
       if (priorityA !== priorityB) return priorityA - priorityB;
+
+      // --- SORT WITHIN THE SAME PRIORITY GROUP ---
+
+      // 1. Membership Expired (Most days expired first -> 8, 6, 5)
+      if (priorityA === 1) {
+        if (daysExpiredA !== daysExpiredB) {
+          return daysExpiredB - daysExpiredA;
+        }
+      }
+
+      // 2. PT Expired (Most days expired first -> 8, 6, 5)
+      if (priorityA === 2) {
+        if (ptDaysExpiredA !== ptDaysExpiredB) {
+          return ptDaysExpiredB - ptDaysExpiredA;
+        }
+      }
+
+      // 3. Membership Expiring Soon (Least days left first -> 0, 1, 2)
+      if (priorityA === 3) {
+        const daysLeftA = getDaysUntil(subA?.endDate) || 999;
+        const daysLeftB = getDaysUntil(subB?.endDate) || 999;
+        if (daysLeftA !== daysLeftB) {
+          return daysLeftA - daysLeftB;
+        }
+      }
+
+      // 4. PT Expiring Soon (Least days left first -> 0, 1, 2)
+      if (priorityA === 4) {
+        const ptDaysLeftA = getDaysUntil(getLatestPTSubscription(a)?.endDate) || 999;
+        const ptDaysLeftB = getDaysUntil(getLatestPTSubscription(b)?.endDate) || 999;
+        if (ptDaysLeftA !== ptDaysLeftB) {
+          return ptDaysLeftA - ptDaysLeftB;
+        }
+      }
+
+      // 5. Active Members (Newest first)
       return dateB - dateA;
     });
   };
@@ -210,10 +259,12 @@ export default function Members() {
         case "ptExpired": matchesFilter = ptStatus === "expired"; break;
         default: matchesFilter = true;
       }
-      return matchesSearch && matchesFilter;
+      const matchesGender =
+        gender === "all" || (u.gender || "").toLowerCase() === gender;
+      return matchesSearch && matchesFilter && matchesGender;
     });
     return sortMembers(filtered);
-  }, [users, search, filter]);
+  }, [users, search, filter, gender]);
 
   const { activeMembers, inactiveMembers } = useMemo(() => {
     const isSearching = search.trim().length > 0;
@@ -489,6 +540,21 @@ export default function Members() {
             <option value="expiredWithPT">Expired + PT</option>
             <option value="expiredWithoutPT">Expired + No PT</option>
             <option value="ptExpired">PT Expired</option>
+          </select>
+          <select
+            value={gender}
+            onChange={(e) => {
+              setSearchParams((prev) => {
+                const p = new URLSearchParams(prev);
+                e.target.value === "all" ? p.delete("gender") : p.set("gender", e.target.value);
+                return p;
+              }, { replace: false });
+            }}
+            className="bg-black border border-white/10 px-4 py-3 text-sm text-white rounded-lg focus:outline-none focus:border-red-500 transition"
+          >
+            <option value="all">All Genders</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
           </select>
           <button
             onClick={exportToCSV}
