@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../../api/axios.api";
@@ -39,6 +39,25 @@ function isExpiringSoon(item, withinDays = 3) {
   const d = daysUntil(item.endDate);
   return d !== null && d >= 0 && d <= withinDays;
 }
+
+const inr = (n) =>
+  `₹${(Number(n) || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+const fmtDateTime = (d) => {
+  const date = new Date(d);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
+const adminName = (admin) =>
+  (admin && typeof admin === "object" ? admin?.username || admin?.email : null) || "Admin";
 
 function useCountUp(target, duration = 900) {
   const [val, setVal] = useState(0);
@@ -85,7 +104,7 @@ function StatCard({ label, value, icon, delay = 0, accent = "#ef4444" }) {
   );
 }
 
-function CouponBonusSection({ coupon, bonus }) {
+function CouponBonusSection({ coupon, bonus, onViewBonuses, valuesofAll }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div
@@ -131,8 +150,13 @@ function CouponBonusSection({ coupon, bonus }) {
           )}
         </div>
       </div>
+
       <div
-        className="relative overflow-hidden rounded-xl border border-white/8 p-5 group hover:border-purple-500/30 transition-all duration-300"
+        role="button"
+        tabIndex={0}
+        onClick={onViewBonuses}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onViewBonuses?.()}
+        className="relative overflow-hidden rounded-xl border border-white/8 p-5 group cursor-pointer hover:border-purple-500/40 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/70"
         style={{ background: "linear-gradient(135deg, #0d0d0d 0%, #111111 100%)" }}
       >
         <div className="absolute left-0 top-0 bottom-0 w-0.5 rounded-l-xl" style={{ background: "#a855f7" }} />
@@ -141,24 +165,30 @@ function CouponBonusSection({ coupon, bonus }) {
           style={{ background: "radial-gradient(circle, rgba(168,85,247,0.15), transparent)" }}
         />
         <div className="pl-3">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-sm mb-3"
-            style={{ background: "rgba(168,85,247,0.12)", border: "1px solid rgba(168,85,247,0.25)" }}
-          >
-            💰
+          <div className="flex items-center justify-between mb-3">
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-sm"
+              style={{ background: "rgba(168,85,247,0.12)", border: "1px solid rgba(168,85,247,0.25)" }}
+            >
+              💰
+            </div>
+            <span className="flex items-center gap-1 text-[10px] font-bold tracking-wider text-purple-400/50 group-hover:text-purple-400 transition-colors">
+              VIEW HISTORY
+              <span className="text-xs transition-transform group-hover:translate-x-0.5">›</span>
+            </span>
           </div>
           <p className="text-white/40 text-[10px] tracking-[0.25em] uppercase font-medium mb-3">Bonus</p>
           <div className="flex items-end gap-6">
             <div>
               <p className="text-white/25 text-[10px] uppercase tracking-widest mb-0.5">This Month</p>
               <p className="text-2xl font-black" style={{ color: "#a855f7" }}>
-                ₹{(bonus?.monthBonus ?? 0).toLocaleString("en-IN")}
+                ₹{(valuesofAll?.month ?? 0).toLocaleString("en-IN")}
               </p>
             </div>
             <div className="pb-0.5">
               <p className="text-white/25 text-[10px] uppercase tracking-widest mb-0.5">Total Earned</p>
               <p className="text-lg font-bold text-white/50">
-                ₹{(bonus?.totalBonus ?? 0).toLocaleString("en-IN")}
+                ₹{(valuesofAll?.total ?? 0).toLocaleString("en-IN")}
               </p>
             </div>
           </div>
@@ -324,12 +354,10 @@ function StudentListRow({ student, index }) {
   );
 }
 
-// ---- Expired / Expiring-soon members (membership + PT), gym-wide ----
 
 const fmtShortDate = (d) =>
   d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "2-digit" }) : "—";
 
-// Small phone icon
 function PhoneIcon({ size = 13 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -518,8 +546,44 @@ function AttentionMemberRow({ user, mode, query }) {
   );
 }
 
+function BonusRow({ bonus, query }) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 px-4 sm:px-5 py-4 border-b border-white/5 last:border-0">
+      <div className="sm:w-40 shrink-0">
+        <p className="text-2xl font-black leading-none" style={{ color: "#a855f7" }}>
+          {inr(bonus?.bonusAmount)}
+        </p>
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <p className="text-sm text-white/80 break-words">
+          <HighlightMatch text={bonus?.referrence} query={query} />
+        </p>
+        <div className="mt-2 space-y-0.5 text-[11px] text-white/30">
+          <p>
+            Added by{" "}
+            <span className="font-semibold text-white/55">
+              <HighlightMatch text={adminName(bonus?.createdBy)} query={query} />
+            </span>
+            <span className="mx-1.5 text-white/15">·</span>
+            {fmtDateTime(bonus?.createdAt)}
+          </p>
+          {bonus?.editedBy && (
+            <p>
+              Edited by{" "}
+              <span className="font-semibold text-purple-300/75">{adminName(bonus?.editedBy)}</span>
+              <span className="mx-1.5 text-white/15">·</span>
+              {fmtDateTime(bonus?.updatedAt)}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function TrainerDashboard() {
-  const [dashboardTab, setDashboardTab] = useState("students"); // students | expired
+  const [dashboardTab, setDashboardTab] = useState("students");
 
   const [assignedStudents, setAssignedStudents] = useState([]);
   const [coupon, setCoupon] = useState(null);
@@ -529,12 +593,28 @@ export default function TrainerDashboard() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [view, setView] = useState("grid");
 
-  // all-gym members + expired/expiring-soon section state
   const [allUsers, setAllUsers] = useState([]);
   const [expiredLoading, setExpiredLoading] = useState(true);
   const [expiredSearch, setExpiredSearch] = useState("");
-  const [expiredFilter, setExpiredFilter] = useState("all"); // all | membership | pt
-  const [expiryView, setExpiryView] = useState("expired"); // expired | soon
+  const [expiredFilter, setExpiredFilter] = useState("all"); 
+  const [expiryView, setExpiryView] = useState("expired"); 
+
+  const [bonusList, setBonusList] = useState([]);
+  const [bonusLoading, setBonusLoading] = useState(true);
+  const [bonusSearch, setBonusSearch] = useState("");
+
+  const loadBonuses = useCallback(async ({ silent = false } = {}) => {
+    try {
+      if (!silent) setBonusLoading(true);
+      const res = await api.get("/trainer/bonus/fetch");
+      const list = res.data?.data;
+      setBonusList(Array.isArray(list) ? list : []);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to load bonuses");
+    } finally {
+      if (!silent) setBonusLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     api.get("/trainer/fetchAssignedStudents")
@@ -557,7 +637,13 @@ export default function TrainerDashboard() {
       .then((res) => setAllUsers(res.data.data || []))
       .catch(() => toast.error("Failed to load gym members"))
       .finally(() => setExpiredLoading(false));
-  }, []);
+
+    loadBonuses();
+  }, [loadBonuses]);
+
+  useEffect(() => {
+    if (dashboardTab === "bonus") loadBonuses({ silent: true });
+  }, [dashboardTab, loadBonuses]);
 
   const activeCount = useMemo(
     () => assignedStudents.filter((s) => getLatestSub(s)?.status?.toLowerCase() === "active").length,
@@ -577,7 +663,6 @@ export default function TrainerDashboard() {
     });
   }, [assignedStudents, search, filterStatus]);
 
-  // gym-wide expired members: membership expired OR PT expired
   const expiredMembers = useMemo(() => {
     return allUsers.filter((u) => {
       const sub = getLatestSub(u);
@@ -597,7 +682,6 @@ export default function TrainerDashboard() {
     [expiredMembers]
   );
 
-  // gym-wide members expiring within the next 3 days (membership OR PT), not already expired
   const expiringSoonMembers = useMemo(() => {
     return allUsers.filter((u) => {
       const sub = getLatestSub(u);
@@ -644,9 +728,32 @@ export default function TrainerDashboard() {
     });
   }, [baseAttentionList, expiredSearch, expiredFilter, expiryView]);
 
+  const bonusStats = useMemo(() => {
+    const now = new Date();
+    let total = 0;
+    let month = 0;
+    bonusList.forEach((b) => {
+      const amt = Number(b?.bonusAmount) || 0;
+      total += amt;
+      const d = new Date(b?.createdAt);
+      if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) month += amt;
+    });
+    return { total, month, count: bonusList.length };
+  }, [bonusList]);
+
+  const filteredBonuses = useMemo(() => {
+    const q = bonusSearch.trim().toLowerCase();
+    if (!q) return bonusList;
+    return bonusList.filter(
+      (b) =>
+        String(b?.referrence || "").toLowerCase().includes(q) ||
+        adminName(b?.createdBy).toLowerCase().includes(q) ||
+        String(b?.bonusAmount ?? "").includes(q)
+    );
+  }, [bonusList, bonusSearch]);
+
   return (
     <div className="min-h-screen text-white" style={{ background: "#080808" }}>
-      {/* Header */}
       <div
         className="relative overflow-hidden border-b"
         style={{ borderColor: "rgba(255,255,255,0.06)", background: "linear-gradient(180deg, #0d0d0d, #080808)" }}
@@ -717,21 +824,22 @@ export default function TrainerDashboard() {
       <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
 
         <div
-          className="flex items-center gap-1 p-1 rounded-lg w-fit"
+          className="flex items-center gap-1 p-1 rounded-lg w-fit max-w-full overflow-x-auto"
           style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}
         >
           {[
-            { key: "students", label: "Students" },
-            { key: "expired", label: "Expired / Expiring" },
-          ].map(({ key, label }) => (
+            { key: "students", label: "Students", c: "#ef4444" },
+            { key: "expired", label: "Expired / Expiring", c: "#ef4444" },
+            { key: "bonus", label: "Bonuses", c: "#a855f7" },
+          ].map(({ key, label, c }) => (
             <button
               key={key}
               onClick={() => setDashboardTab(key)}
-              className="px-5 py-2.5 text-xs font-bold rounded-md transition-all duration-200 tracking-widest"
+              className="px-5 py-2.5 text-xs font-bold rounded-md transition-all duration-200 tracking-widest whitespace-nowrap"
               style={{
-                background: dashboardTab === key ? "rgba(239,68,68,0.2)" : "transparent",
-                color: dashboardTab === key ? "#ef4444" : "rgba(255,255,255,0.3)",
-                border: dashboardTab === key ? "1px solid rgba(239,68,68,0.35)" : "1px solid transparent",
+                background: dashboardTab === key ? `${c}33` : "transparent",
+                color: dashboardTab === key ? c : "rgba(255,255,255,0.3)",
+                border: dashboardTab === key ? `1px solid ${c}59` : "1px solid transparent",
               }}
             >
               {label.toUpperCase()}
@@ -747,7 +855,7 @@ export default function TrainerDashboard() {
           <StatCard label="Inactive" value={assignedStudents.length - activeCount} icon="◎" accent="#6b7280" delay={140} />
         </div>
 
-        <CouponBonusSection coupon={coupon} bonus={bonus} />
+        <CouponBonusSection coupon={coupon} bonus={bonus} valuesofAll={bonusStats} onViewBonuses={() => setDashboardTab("bonus")} />
 
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
@@ -1006,6 +1114,85 @@ export default function TrainerDashboard() {
           >
             {filteredAttentionMembers.map((u) => (
               <AttentionMemberRow key={u._id} user={u} mode={expiryView} query={expiredSearch} />
+            ))}
+          </div>
+        )}
+        </>
+        )}
+
+        {dashboardTab === "bonus" && (
+        <>
+        <div className="grid grid-cols-3 gap-3">
+          <StatCard label="This Month" value={inr(bonusStats.month)} icon="💰" accent="#a855f7" delay={0} />
+          <StatCard label="All Time" value={inr(bonusStats.total)} icon="◈" accent="#c084fc" delay={70} />
+          <StatCard label="Entries" value={bonusStats.count} icon="◉" accent="#6b7280" delay={140} />
+        </div>
+
+        <div className="relative">
+          <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <circle cx="7" cy="7" r="4.5" stroke="rgba(255,255,255,0.2)" strokeWidth="1.5"/>
+            <path d="M10.5 10.5L13 13" stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" strokeLinecap="round"/>
+          </svg>
+          <input
+            type="text"
+            placeholder="Search by reference, amount, or admin..."
+            value={bonusSearch}
+            onChange={(e) => setBonusSearch(e.target.value)}
+            className="w-full pl-10 pr-10 py-2.5 text-sm text-white/80 placeholder-white/20 outline-none rounded-lg transition-all"
+            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
+            onFocus={(e) => (e.target.style.borderColor = "rgba(168,85,247,0.5)")}
+            onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.08)")}
+          />
+          {bonusSearch && (
+            <button
+              onClick={() => setBonusSearch("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/25 hover:text-white/50 transition-colors text-xs"
+            >✕</button>
+          )}
+        </div>
+
+        {bonusLoading && (
+          <div className="space-y-2">
+            {[...Array(4)].map((_, i) => (
+              <div
+                key={i}
+                className="rounded-xl border border-white/5 animate-pulse"
+                style={{ background: "rgba(255,255,255,0.02)", height: "84px", animationDelay: `${i * 55}ms` }}
+              />
+            ))}
+          </div>
+        )}
+
+        {!bonusLoading && filteredBonuses.length === 0 && (
+          <div
+            className="rounded-xl p-16 text-center border"
+            style={{ background: "rgba(255,255,255,0.02)", borderColor: "rgba(255,255,255,0.06)" }}
+          >
+            <p className="text-3xl mb-3 opacity-20">💰</p>
+            <p className="text-white/25 text-sm tracking-widest uppercase mb-2">
+              {bonusSearch ? "No bonuses match" : "No bonuses yet"}
+            </p>
+            {!bonusSearch && (
+              <p className="text-white/20 text-xs">Bonuses added by the admin will show up here.</p>
+            )}
+            {bonusSearch && (
+              <button
+                onClick={() => setBonusSearch("")}
+                className="text-xs font-semibold tracking-widest uppercase text-purple-400/60 hover:text-purple-300 transition-colors"
+              >
+                Clear search
+              </button>
+            )}
+          </div>
+        )}
+
+        {!bonusLoading && filteredBonuses.length > 0 && (
+          <div
+            className="rounded-xl overflow-hidden border"
+            style={{ background: "rgba(255,255,255,0.02)", borderColor: "rgba(168,85,247,0.15)" }}
+          >
+            {filteredBonuses.map((b) => (
+              <BonusRow key={b._id} bonus={b} query={bonusSearch.trim()} />
             ))}
           </div>
         )}

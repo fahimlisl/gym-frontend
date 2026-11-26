@@ -176,5 +176,28 @@ export const getTrainerVerificationPhotos = async (
 
 
 
+export const createTrainerBonus = async (trainerId, payload) => {
+  const res = await api.post(`/admin/trainer/bonus/create/${trainerId}`, payload);
+  return res.data;
+};
+
+// PATCH /admin/trainer/bonus/edit/:bonusId   body: { bonusAmount, referrence }
+export const editTrainerBonus = async (bonusId, payload) => {
+  const res = await api.patch(`/admin/trainer/bonus/edit/${bonusId}`, payload);
+  return res.data;
+};
+
+// DELETE /admin/trainer/bonus/delete/:bonusId
+export const deleteTrainerBonus = async (bonusId) => {
+  const res = await api.delete(`/admin/trainer/bonus/delete/${bonusId}`);
+  return res.data;
+};
+
+// GET /admin/trainer/bonus/fetch/:trainerId
+export const fetchTrainerBonuses = async (trainerId) => {
+  const res = await api.get(`/admin/trainer/bonus/fetch/${trainerId}`);
+  return res.data;
+};
+
 
 export const registerAdmin = (payload) => api.post("/admin/register", payload);
