@@ -72,6 +72,7 @@ export default function Members() {
 
   const getLatestStatus = (user) => {
     const latest = getLatestSubscription(user);
+    console.log("latest : ",latest)
     return latest?.status || "none";
   };
 
@@ -82,10 +83,6 @@ export default function Members() {
     return Math.floor(diff / (1000 * 60 * 60 * 24));
   };
 
-  const isInactive = (user) => {
-    const daysExpired = getDaysExpired(user);
-    return daysExpired !== null && daysExpired > 10;
-  };
 
   const getLatestPTSubscription = (user) => {
     const ptSubs = user?.personalTraning?.subscription;
@@ -136,10 +133,16 @@ export default function Members() {
     }
   };
 
+  const handleArchiveToggle = (userId, isArchived) => {
+    setUsers((prev) =>
+      prev.map((u) => (u._id === userId ? { ...u, isArchived } : u))
+    );
+  };
+
   const ptAlerts = useMemo(() => {
     return users
       .filter((u) => {
-        if (isInactive(u)) return false;
+        if (u?.isArchived) return false;
         const ptSubs = u?.personalTraning?.subscription;
         const latestPT = ptSubs?.[ptSubs.length - 1];
         const isPTActive = latestPT?.status === "active";
@@ -178,7 +181,6 @@ export default function Members() {
       const dateA = subA?.createdAt ? new Date(subA.createdAt) : new Date(a.createdAt || 0);
       const dateB = subB?.createdAt ? new Date(subB.createdAt) : new Date(b.createdAt || 0);
 
-      // Determine exact Priority Group
       const getPriority = (user, memberStatus, ptStatus) => {
         if (memberStatus === "expired") return 1;
         if (ptStatus === "expired") return 2;
@@ -190,26 +192,20 @@ export default function Members() {
       const priorityA = getPriority(a, statusA, ptA);
       const priorityB = getPriority(b, statusB, ptB);
 
-      // If they are in different priority groups, sort by priority group
       if (priorityA !== priorityB) return priorityA - priorityB;
 
-      // --- SORT WITHIN THE SAME PRIORITY GROUP ---
-
-      // 1. Membership Expired (Most days expired first -> 8, 6, 5)
       if (priorityA === 1) {
         if (daysExpiredA !== daysExpiredB) {
           return daysExpiredB - daysExpiredA;
         }
       }
 
-      // 2. PT Expired (Most days expired first -> 8, 6, 5)
       if (priorityA === 2) {
         if (ptDaysExpiredA !== ptDaysExpiredB) {
           return ptDaysExpiredB - ptDaysExpiredA;
         }
       }
 
-      // 3. Membership Expiring Soon (Least days left first -> 0, 1, 2)
       if (priorityA === 3) {
         const daysLeftA = getDaysUntil(subA?.endDate) || 999;
         const daysLeftB = getDaysUntil(subB?.endDate) || 999;
@@ -218,7 +214,6 @@ export default function Members() {
         }
       }
 
-      // 4. PT Expiring Soon (Least days left first -> 0, 1, 2)
       if (priorityA === 4) {
         const ptDaysLeftA = getDaysUntil(getLatestPTSubscription(a)?.endDate) || 999;
         const ptDaysLeftB = getDaysUntil(getLatestPTSubscription(b)?.endDate) || 999;
@@ -227,7 +222,6 @@ export default function Members() {
         }
       }
 
-      // 5. Active Members (Newest first)
       return dateB - dateA;
     });
   };
@@ -266,16 +260,14 @@ export default function Members() {
     return sortMembers(filtered);
   }, [users, search, filter, gender]);
 
-  const { activeMembers, inactiveMembers } = useMemo(() => {
+  const { activeMembers, archivedMembers } = useMemo(() => {
     const isSearching = search.trim().length > 0;
     const active = [];
-    const inactive = [];
+    const archived = [];
 
     filteredUsers.forEach((u) => {
-      const isInactiveMember = isInactive(u);
-
-      if (isInactiveMember) {
-        inactive.push(u);
+      if (u?.isArchived) {
+        archived.push(u);
         if (isSearching) {
           active.push(u);
         }
@@ -284,11 +276,12 @@ export default function Members() {
       }
     });
 
-    return { activeMembers: active, inactiveMembers: inactive };
+    return { activeMembers: active, archivedMembers: archived };
   }, [filteredUsers, search]);
+  const liveUsers = useMemo(() => users.filter((u) => !u?.isArchived), [users]);
 
   const getDisplayMembers = () => {
-    return activeTab === "members" ? activeMembers : inactiveMembers;
+    return activeTab === "members" ? activeMembers : archivedMembers;
   };
 
   const exportToCSV = () => {
@@ -382,7 +375,7 @@ export default function Members() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    const tabLabel = activeTab === "members" ? "members" : "inactive-members";
+    const tabLabel = activeTab === "members" ? "members" : "archived-members";
     link.setAttribute("download", `${tabLabel}_${filter}_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
@@ -405,6 +398,16 @@ export default function Members() {
       </div>
     );
   }
+
+  const activeCount = liveUsers.filter(
+    (u) => getLatestStatus(u) === "active"
+  ).length;
+
+  const upcomingCount = liveUsers.filter(
+    (u) => getLatestStatus(u) === "upcoming"
+  ).length;
+
+  const activeUpcomingCount = activeCount + upcomingCount;
 
   return (
     <>
@@ -456,26 +459,26 @@ export default function Members() {
             </span>
           </button>
           <button
-            onClick={() => setActiveTab("inactive")}
+            onClick={() => setActiveTab("archived")}
             className={`px-6 py-3 text-xs font-black tracking-widest transition-all relative ${
-              activeTab === "inactive"
+              activeTab === "archived"
                 ? "text-red-500"
                 : "text-gray-400 hover:text-white"
             }`}
           >
-            INACTIVE MEMBERS
-            {activeTab === "inactive" && (
+            ARCHIVED
+            {activeTab === "archived" && (
               <span className="absolute bottom-0 left-0 w-full h-0.5 bg-red-500" />
             )}
             <span className="ml-2 px-1.5 py-0.5 text-[10px] bg-white/10 rounded-full">
-              {inactiveMembers.length}
+              {archivedMembers.length}
             </span>
           </button>
         </div>
 
         {search.trim().length > 0 && activeTab === "members" && (
           <div className="text-xs text-gray-400 bg-white/5 px-3 py-2 rounded-lg">
-            🔍 Showing search results for "{search}" (including inactive members)
+            🔍 Showing search results for "{search}" (including archived members)
           </div>
         )}
 
@@ -566,18 +569,28 @@ export default function Members() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 sm:gap-6">
-          <StatBox label="TOTAL MEMBERS" value={users.length} />
-          <StatBox label="WITH PT" value={users.filter((u) => u.personalTraning?.subscription?.length > 0).length} />
-          <StatBox label="WITHOUT PT" value={users.filter((u) => !u.personalTraning?.subscription?.length).length} />
-          <StatBox label="ACTIVE" value={users.filter((u) => getLatestStatus(u) === "active").length} />
-          <StatBox label="EXPIRED" value={users.filter((u) => getLatestStatus(u) === "expired").length} />
+          <StatBox label="TOTAL MEMBERS" value={liveUsers.length} />
+          <StatBox label="WITH PT" value={liveUsers.filter((u) => u.personalTraning?.subscription?.length > 0).length} />
+          <StatBox label="WITHOUT PT" value={liveUsers.filter((u) => !u.personalTraning?.subscription?.length).length} />
+          <StatBox
+            label="ACTIVE + UPCOMING"
+            value={
+              <>
+                <span>{activeUpcomingCount}</span>
+                <p className="text-xs text-gray-500 font-normal mt-1">
+                  {upcomingCount} upcoming · {activeCount} active
+                </p>
+              </>
+            }
+          />
+          <StatBox label="EXPIRED" value={liveUsers.filter((u) => getLatestStatus(u) === "expired").length} />
         </div>
 
         {loading && <div className="text-gray-500 tracking-widest">LOADING MEMBERS...</div>}
 
         {!loading && getDisplayMembers().length === 0 && (
           <div className="rounded-xl border border-white/10 bg-neutral-900/40 p-10 text-center text-gray-500">
-            NO {activeTab === "members" ? "MEMBERS" : "INACTIVE MEMBERS"} FOUND
+            NO {activeTab === "members" ? "MEMBERS" : "ARCHIVED MEMBERS"} FOUND
           </div>
         )}
 
@@ -588,11 +601,11 @@ export default function Members() {
                 key={u._id}
                 user={u}
                 latestStatus={getLatestStatus(u)}
-                isInactiveTab={activeTab === "inactive"}
                 daysExpired={getDaysExpired(u)}
                 membershipExpiringSoon={isMembershipExpiringSoon(u)}
                 ptExpiringSoon={isPTExpiringSoon(u)}
                 canEdit={canEdit}
+                onArchiveToggle={handleArchiveToggle}
               />
             ))}
           </div>
@@ -610,7 +623,7 @@ function StatBox({ label, value }) {
   return (
     <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-black via-neutral-900 to-black border border-white/10 p-4 sm:p-5">
       <p className="text-[10px] sm:text-[11px] text-gray-400 tracking-widest">{label}</p>
-      <p className="text-xl sm:text-3xl font-black mt-2 sm:mt-3">{value}</p>
+      <div className="text-xl sm:text-3xl font-black mt-2 sm:mt-3">{value}</div>
       <div className="absolute bottom-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-red-600/40 to-transparent" />
     </div>
   );

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Phone } from "lucide-react";
+import { Phone, Archive, ArchiveRestore } from "lucide-react";
+import toast from "react-hot-toast";
 import api from "../../api/axios.api";
 
 function WhatsAppIcon({ className }) {
@@ -14,28 +15,30 @@ function WhatsAppIcon({ className }) {
 export default function MemberCard({
   user,
   latestStatus,
-  isInactiveTab,
   daysExpired,
   membershipExpiringSoon,
   ptExpiringSoon,
+  canEdit,       
+  onArchiveToggle,  
 }) {
   const [whatsappStatus, setWhatsappStatus] = useState("idle");
   const [alreadySentMsg, setAlreadySentMsg] = useState("");
-  console.log("this is brooker: ",user)
+  const [archiving, setArchiving] = useState(false); 
+
+  const isArchived = !!user?.isArchived; 
+
   const ptSubs = user?.personalTraning?.subscription;
   const latestPT = ptSubs?.[ptSubs?.length - 1];
   const hasPT = latestPT?.status;
   const isPTExpired = hasPT === "expired";
 
   const isExpired = latestStatus === "expired";
-  const isInactiveView = isInactiveTab === true;
 
   const latestSubscription =
     user?.subscription?.subscription?.[
       user?.subscription?.subscription?.length - 1
-    ];
-  // const latestActiveSubscription = user?.subscription?.subscription
-  const latestActiveSubscription = user?.subscription?.subscription.find((t) => t.status === "active")
+  ];
+  const latestActiveSubscription = user?.subscription?.subscription?.find((t) => t.status === "active")
 
   const startDate = latestActiveSubscription ? new Date(latestActiveSubscription?.startDate).toLocaleDateString() : new Date(latestSubscription?.startDate).toLocaleDateString();
   const expiryDate = latestActiveSubscription ?  new Date(latestActiveSubscription?.endDate).toLocaleDateString() : new Date(latestSubscription?.endDate).toLocaleDateString();
@@ -69,7 +72,7 @@ export default function MemberCard({
   }
 
   const getBorderStyle = () => {
-    if (isInactiveView)
+    if (isArchived)
       return "border border-gray-600 shadow-[0_0_35px_rgba(107,114,128,0.35)] opacity-75";
     if (isExpired)
       return "border border-red-600 shadow-[0_0_35px_rgba(239,68,68,0.35)]";
@@ -83,7 +86,7 @@ export default function MemberCard({
   };
 
   const getHoverGlowStyle = () => {
-    if (isInactiveView) return "shadow-[0_0_60px_rgba(107,114,128,0.15)]";
+    if (isArchived) return "shadow-[0_0_60px_rgba(107,114,128,0.15)]";
     if (isExpired) return "shadow-[0_0_60px_rgba(239,68,68,0.15)]";
     if (membershipExpiringSoon)
       return "shadow-[0_0_35px_rgba(234,179,8,0.08)]";
@@ -210,7 +213,29 @@ const handleWhatsAppSend = async () => {
     console.error("got error", err);
   }
 };
-  const showWhatsAppButton = user.phoneNumber && (isExpired || isPTExpired);
+  const handleArchiveToggle = async () => {
+    if (archiving || !canEdit) return;
+
+    const name = user?.username || "this member";
+    const confirmMsg = isArchived
+      ? `Restore ${name} to the members list?`
+      : `Archive ${name}? They will move to the Archived tab.`;
+    if (!window.confirm(confirmMsg)) return;
+
+    try {
+      setArchiving(true);
+      const res = await api.patch(`/admin/user/archive/toggle/${user._id}`);
+      const nowArchived = res?.data?.data?.isArchived ?? !isArchived;
+      toast.success(nowArchived ? "Member archived" : "Member restored");
+      onArchiveToggle?.(user._id, nowArchived);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to update archive status");
+    } finally {
+      setArchiving(false);
+    }
+  };
+
+  const showWhatsAppButton = user.phoneNumber && (isExpired || isPTExpired) && !isArchived;
 
   return (
     <div
@@ -223,7 +248,7 @@ const handleWhatsAppSend = async () => {
       <div
         className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 
                     p-3 sm:p-5
-                    ${isExpired || isInactiveView ? "opacity-90" : ""}`}
+                    ${isExpired || isArchived ? "opacity-90" : ""}`}
       >
         <div className="flex items-center gap-3 sm:gap-6 flex-1 min-w-0">
           <img
@@ -238,7 +263,7 @@ const handleWhatsAppSend = async () => {
           <div className="flex-1 min-w-0">
             <p
               className={`text-sm sm:text-lg font-extrabold tracking-wide truncate
-                ${isExpired || isInactiveView ? "text-gray-300" : ""}
+                ${isExpired || isArchived ? "text-gray-300" : ""}
               `}
             >
               {user.username}
@@ -277,6 +302,7 @@ const handleWhatsAppSend = async () => {
             )}
 
             <div className="flex gap-2 mt-2 flex-wrap">
+              {isArchived && <Badge text="ARCHIVED" archived />}
               {hasPT === "active" ? (
                 <Badge text="PT ACTIVE" active />
               ) : hasPT === "expired" ? (
@@ -300,13 +326,13 @@ const handleWhatsAppSend = async () => {
                   completed={workoutDisplay.type === "completed"}
                 />
               )}
-              {isExpired && !isInactiveView && (
+              {isExpired && (
                 <Badge
                   text={`EXPIRED · ${daysExpired || 0}d ago`}
                   danger
                 />
               )}
-              {membershipExpiringSoon && !isExpired && !isInactiveView && (
+              {membershipExpiringSoon && !isExpired && !isArchived && (
                 <Badge
                   text={`MEMBERSHIP EXPIRING · ${membershipDaysLeft ?? 0}d left`}
                   expiringSoon
@@ -316,12 +342,6 @@ const handleWhatsAppSend = async () => {
                 <Badge
                   text={`PT EXPIRING · ${ptDaysLeft ?? 0}d left`}
                   expiringSoon
-                />
-              )}
-              {isInactiveView && (
-                <Badge
-                  text={`INACTIVE · ${daysExpired || 0} DAYS EXPIRED`}
-                  danger
                 />
               )}
             </div>
@@ -385,6 +405,47 @@ const handleWhatsAppSend = async () => {
             </a>
           )}
 
+          {/* NEW: Archive / Unarchive */}
+          <button
+            onClick={handleArchiveToggle}
+            disabled={!canEdit || archiving}
+            title={
+              !canEdit
+                ? "Read-only access"
+                : isArchived
+                ? "Restore this member"
+                : "Archive this member"
+            }
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5
+              px-3 sm:px-5 py-2 sm:py-3
+              text-[10px] sm:text-xs
+              font-extrabold tracking-widest
+              whitespace-nowrap
+              border transition
+              ${
+                isArchived
+                  ? "border-blue-500/60 text-blue-400"
+                  : "border-gray-600 text-gray-400"
+              }
+              ${
+                !canEdit || archiving
+                  ? "opacity-40 cursor-not-allowed"
+                  : isArchived
+                  ? "hover:bg-blue-500 hover:text-black"
+                  : "hover:bg-gray-700 hover:text-white"
+              }
+            `}
+          >
+            {isArchived ? (
+              <ArchiveRestore className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            ) : (
+              <Archive className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            )}
+            <span className="hidden sm:inline">
+              {archiving ? "..." : isArchived ? "UNARCHIVE" : "ARCHIVE"}
+            </span>
+          </button>
+
           <Link
             to={`/admin/members/${user._id}`}
             className={`flex-1 sm:flex-none text-center px-3 sm:px-6 py-2 sm:py-3 
@@ -393,7 +454,7 @@ const handleWhatsAppSend = async () => {
               whitespace-nowrap
               transition
               ${
-                isInactiveView
+                isArchived
                   ? "border border-gray-600 text-gray-400 hover:bg-gray-700 hover:text-white"
                   : isExpired
                   ? "border border-red-600 text-red-500 hover:bg-red-600 hover:text-black"
@@ -430,10 +491,13 @@ function Badge({
   completed,
   ptExpired,
   expiringSoon,
+  archived,
 }) {
   let badgeStyles = "";
 
-  if (danger) {
+  if (archived) {
+    badgeStyles = "bg-gray-700 border border-gray-500/50 text-gray-200";
+  } else if (danger) {
     badgeStyles =
       "bg-gradient-to-r from-red-600 to-red-700 font-bold tracking-wide shadow-sm border border-red-400/30";
   } else if (active) {
