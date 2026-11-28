@@ -74,7 +74,7 @@ import MemberComplaints from "./pages/admin/MemberComplaints.jsx";
 import CafeAdminDashboard from "./pages/cafe/CafeAdminDashboard.jsx";
 import CafePayments from "./pages/cafe/CafePayments.jsx";
 import ScannerPage from "./pages/ScannerPage.jsx";
-import AdminBroadcast from "./pages/admin/AdminBroadCast.jsx";
+import AdminBroadcast from "./pages/admin/AdminBroadcast.jsx";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
