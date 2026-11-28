@@ -23,6 +23,7 @@ import {
   PackageOpen,
   ScanQrCode,
   MessageSquareWarning,
+  Megaphone
 } from "lucide-react";
 
 import { useState, useEffect } from "react";
@@ -243,6 +244,11 @@ const settings = [
     label: "Offers",
     to: "/admin/offers",
     icon: BadgePercent,
+  },
+  {
+    label: "BroadCast",
+    to: "/admin/broadcast",
+    icon: Megaphone,
   },
 ];
 

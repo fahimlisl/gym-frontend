@@ -251,6 +251,8 @@ export default function Members() {
         case "expiredWithPT": matchesFilter = status === "expired" && hasPT; break;
         case "expiredWithoutPT": matchesFilter = status === "expired" && !hasPT; break;
         case "ptExpired": matchesFilter = ptStatus === "expired"; break;
+        case "upcoming": matchesFilter = status === "upcoming"; break;
+        case "upcomingPT": matchesFilter = ptStatus === "upcoming"; break;
         default: matchesFilter = true;
       }
       const matchesGender =
@@ -543,6 +545,8 @@ export default function Members() {
             <option value="expiredWithPT">Expired + PT</option>
             <option value="expiredWithoutPT">Expired + No PT</option>
             <option value="ptExpired">PT Expired</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="upcomingPT">Upcoming PT</option>
           </select>
           <select
             value={gender}
