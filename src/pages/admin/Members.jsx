@@ -10,6 +10,26 @@ import api from "../../api/axios.api.js";
 
 const STORAGE_KEY = "members_filters";
 
+const FILTER_OPTIONS = [
+  { value: "all", label: "All Members" },
+  { value: "active", label: "Active" },
+  { value: "expired", label: "Expired" },
+  { value: "withPT", label: "With PT" },
+  { value: "withoutPT", label: "Without PT" },
+  { value: "expiredWithPT", label: "Expired + PT" },
+  { value: "expiredWithoutPT", label: "Expired + No PT" },
+  { value: "ptExpired", label: "PT Expired" },
+  { value: "upcoming", label: "Upcoming" },
+  { value: "upcomingPT", label: "Upcoming PT" },
+];
+
+const GENDER_OPTIONS = [
+  { value: "all", label: "All Genders" },
+  { value: "male", label: "Male" },
+  { value: "female", label: "Female" },
+  { value: "prefer not to say", label: "Prefer not to say" },
+];
+
 export default function Members() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -72,7 +92,6 @@ export default function Members() {
 
   const getLatestStatus = (user) => {
     const latest = getLatestSubscription(user);
-    console.log("latest : ",latest)
     return latest?.status || "none";
   };
 
@@ -411,6 +430,26 @@ export default function Members() {
 
   const activeUpcomingCount = activeCount + upcomingCount;
 
+  const displayMembers = getDisplayMembers();
+
+  const isFilterApplied = filter !== "all" || gender !== "all";
+
+  const appliedFilterLabels = [
+    filter !== "all" ? FILTER_OPTIONS.find((o) => o.value === filter)?.label ?? filter : null,
+    gender !== "all" ? GENDER_OPTIONS.find((o) => o.value === gender)?.label ?? gender : null,
+  ].filter(Boolean);
+
+  const genderCounts = displayMembers.reduce(
+    (acc, u) => {
+      const g = (u?.gender || "").toLowerCase();
+      if (g === "male") acc.male += 1;
+      else if (g === "female") acc.female += 1;
+      else acc.other += 1;
+      return acc;
+    },
+    { male: 0, female: 0, other: 0 }
+  );
+
   return (
     <>
       <div className="space-y-10">
@@ -537,16 +576,11 @@ export default function Members() {
             }}
             className="bg-black border border-white/10 px-4 py-3 text-sm text-white rounded-lg focus:outline-none focus:border-red-500 transition"
           >
-            <option value="all">All Members</option>
-            <option value="active">Active</option>
-            <option value="expired">Expired</option>
-            <option value="withPT">With PT</option>
-            <option value="withoutPT">Without PT</option>
-            <option value="expiredWithPT">Expired + PT</option>
-            <option value="expiredWithoutPT">Expired + No PT</option>
-            <option value="ptExpired">PT Expired</option>
-            <option value="upcoming">Upcoming</option>
-            <option value="upcomingPT">Upcoming PT</option>
+            {FILTER_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
           </select>
           <select
             value={gender}
@@ -559,9 +593,11 @@ export default function Members() {
             }}
             className="bg-black border border-white/10 px-4 py-3 text-sm text-white rounded-lg focus:outline-none focus:border-red-500 transition"
           >
-            <option value="all">All Genders</option>
-            <option value="male">Male</option>
-            <option value="female">Female</option>
+            {GENDER_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
           </select>
           <button
             onClick={exportToCSV}
@@ -571,6 +607,21 @@ export default function Members() {
             EXPORT CSV
           </button>
         </div>
+
+        {isFilterApplied && (
+          <div className="rounded-xl border border-red-600/25 bg-gradient-to-r from-black via-neutral-900 to-black p-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <p className="text-[10px] sm:text-[11px] tracking-widest text-gray-400">
+              FILTER:{" "}
+              <span className="text-white font-bold">{appliedFilterLabels.join(" · ")}</span>
+            </p>
+            <div className="flex flex-wrap gap-3 sm:ml-auto">
+              <CountChip label="TOTAL" value={displayMembers.length} />
+              <CountChip label="MALE" value={genderCounts.male} tone="male" />
+              <CountChip label="FEMALE" value={genderCounts.female} tone="female" />
+              {genderCounts.other > 0 && <CountChip label="OTHER" value={genderCounts.other} />}
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 sm:gap-6">
           <StatBox label="TOTAL MEMBERS" value={liveUsers.length} />
@@ -592,15 +643,15 @@ export default function Members() {
 
         {loading && <div className="text-gray-500 tracking-widest">LOADING MEMBERS...</div>}
 
-        {!loading && getDisplayMembers().length === 0 && (
+        {!loading && displayMembers.length === 0 && (
           <div className="rounded-xl border border-white/10 bg-neutral-900/40 p-10 text-center text-gray-500">
             NO {activeTab === "members" ? "MEMBERS" : "ARCHIVED MEMBERS"} FOUND
           </div>
         )}
 
-        {!loading && getDisplayMembers().length > 0 && (
+        {!loading && displayMembers.length > 0 && (
           <div className="space-y-4">
-            {getDisplayMembers().map((u) => (
+            {displayMembers.map((u) => (
               <MemberCard
                 key={u._id}
                 user={u}
@@ -629,6 +680,23 @@ function StatBox({ label, value }) {
       <p className="text-[10px] sm:text-[11px] text-gray-400 tracking-widest">{label}</p>
       <div className="text-xl sm:text-3xl font-black mt-2 sm:mt-3">{value}</div>
       <div className="absolute bottom-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-red-600/40 to-transparent" />
+    </div>
+  );
+}
+
+function CountChip({ label, value, tone = "default" }) {
+  const tones = {
+    default: "text-white border-white/15",
+    male: "text-blue-400 border-blue-500/30",
+    female: "text-pink-400 border-pink-500/30",
+  };
+
+  return (
+    <div
+      className={`flex items-baseline gap-2 rounded-lg border bg-black/40 px-3 py-1.5 ${tones[tone]}`}
+    >
+      <span className="text-lg sm:text-xl font-black leading-none">{value}</span>
+      <span className="text-[10px] font-bold tracking-widest text-gray-400">{label}</span>
     </div>
   );
 }
