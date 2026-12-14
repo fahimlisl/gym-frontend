@@ -11,6 +11,7 @@ const getTransactionType = (tx) => {
     "supplement",
     "subscription",
     "personal-training",
+    "online-personal-training",
     "paymentin"
   ];
   return creditSources.includes(tx.source) ? "credit" : "debit";
@@ -157,6 +158,16 @@ const TransactionModal = ({ tx, onClose }) => {
               } 
             />
           </div>
+
+          {tx.source === "online-personal-training" && (
+            <div className="bg-neutral-900/50 border border-white/10 rounded-xl p-5">
+              <p className="text-xs tracking-widest text-gray-400 font-bold uppercase mb-3">ONLINE PERSONAL TRAINING</p>
+              <InfoRow label="Package" value={tx.referenceId?.title} />
+              <InfoRow label="Sessions" value={tx.referenceId?.sessions != null ? String(tx.referenceId.sessions) : undefined} />
+              <InfoRow label="Subscription ID" value={typeof tx.referenceId === "string" ? tx.referenceId : tx.referenceId?._id} />
+              <p className="text-xs text-gray-400 mt-3">Amount represents actual cash paid, after any coaching credit discount.</p>
+            </div>
+          )}
 
           {isPersonalTraining && tx.referenceId && (
             <div className="bg-neutral-900/50 border border-white/10 rounded-xl p-5 space-y-4">
@@ -374,7 +385,7 @@ export default function Payments() {
   }, []);
 
   const sources = useMemo(() => {
-    return ["all", "subscription", "supplement", "personal-training", "cafe", "expense", "paymentin"];
+    return ["all", "subscription", "supplement", "personal-training", "online-personal-training", "cafe", "expense", "paymentin"];
   }, []);
 
   // ─── Opening & Closing Balance ────────────────────────────────────────────────
@@ -565,7 +576,7 @@ export default function Payments() {
               >
                 {sources.map((s) => (
                   <option key={s} value={s}>
-                    {s === "all" ? "All Sources" : s}
+                    {s === "all" ? "All Sources" : s === "online-personal-training" ? "Online Personal Training" : s}
                   </option>
                 ))}
               </select>

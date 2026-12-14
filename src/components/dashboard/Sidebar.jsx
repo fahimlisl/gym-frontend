@@ -23,7 +23,8 @@ import {
   PackageOpen,
   ScanQrCode,
   MessageSquareWarning,
-  Megaphone
+  Megaphone,
+  Video
 } from "lucide-react";
 
 import { useState, useEffect } from "react";
@@ -227,6 +228,7 @@ const otherMenu = [
 ];
 
 const superAdminMenu = [
+  { label: "AlphaGym Live", to: "/admin/online-pt", icon: Video },
   {
     label: "Admins",
     to: "/admin/admins",

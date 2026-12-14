@@ -6,12 +6,12 @@ import { fetchAllTransactions, createPaymentIn } from "../../api/admin.api.js";
 import api from "../../api/axios.api.js";
 
 const CREDIT_SOURCES = [
-  "subscription", "supplement", "personal-training", "cafe", "paymentin",
+  "subscription", "supplement", "personal-training", "online-personal-training", "cafe", "paymentin",
 ];
 
 const SOURCE_LABELS = {
   all: "All Sources", subscription: "Subscription", supplement: "Supplement",
-  "personal-training": "Personal Training", cafe: "Cafe",
+  "personal-training": "Personal Training", "online-personal-training": "Online Personal Training", cafe: "Cafe",
   expense: "Expense", paymentin: "Payment In",
 };
 

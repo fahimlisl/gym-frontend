@@ -229,6 +229,7 @@ function Progress({ label, value, max }) {
 }
 
 const formatSource = (s) => {
+  if (s === "online-personal-training") return "ONLINE PERSONAL TRAINING";
   if (s === "personal-training") return "PERSONAL TRAINING";
   if (s === "subscription") return "SUBSCRIPTION";
   if (s === "supplement") return "SUPPLEMENTS";

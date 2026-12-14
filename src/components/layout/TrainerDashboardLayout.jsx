@@ -9,7 +9,8 @@ import {
   UserCheck,
   Key,
   LogOut,
-  ScanQrCode
+  ScanQrCode,
+  Video
 } from "lucide-react";
 
 import toast from "react-hot-toast";
@@ -143,6 +144,7 @@ export default function TrainerDashboardLayout() {
 
               <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
                 <NavItem to="/trainer/dashboard" label="DASHBOARD" icon={LayoutDashboard} />
+                <NavItem to="/trainer/online-pt" label="ALPHAGYM LIVE" icon={Video} />
                 <NavItem to="/trainer/attendence/today" label="TODAY'S ATTENDANCE" icon={CalendarCheck} />
                 <NavItem to="/trainer/attendence/my" label="MY ATTENDANCE" icon={UserCheck} />
                 <NavItem to="/trainer/attendence/scan-qr" label="Scan QR" icon={ScanQrCode} />
@@ -169,8 +171,8 @@ export default function TrainerDashboardLayout() {
           </div>
         )}
 
-        <div className="hidden md:flex min-h-screen">
-          <aside className="w-64 bg-black border-r border-red-600/30 flex flex-col sticky top-0 h-screen overflow-y-auto">
+        <div className="flex min-h-screen">
+          <aside className="hidden md:flex w-64 shrink-0 bg-black border-r border-red-600/30 flex-col sticky top-0 h-screen overflow-y-auto">
             <div className="px-6 py-6 border-b border-red-600/30">
               <div className="flex items-center gap-4">
                 <img
@@ -188,6 +190,7 @@ export default function TrainerDashboardLayout() {
 
             <nav className="flex-1 px-4 py-6 space-y-1">
               <NavItem to="/trainer/dashboard" label="DASHBOARD" icon={LayoutDashboard} />
+                <NavItem to="/trainer/online-pt" label="ALPHAGYM LIVE" icon={Video} />
               <NavItem to="/trainer/attendence/today" label="TODAY'S ATTENDANCE" icon={CalendarCheck} />
               <NavItem to="/trainer/attendence/my" label="MY ATTENDANCE" icon={UserCheck} />
               <NavItem to="/trainer/attendence/scan-qr" label="Scan QR" icon={ScanQrCode} />
@@ -212,8 +215,8 @@ export default function TrainerDashboardLayout() {
             </div>
           </aside>
 
-          <div className="flex-1 flex flex-col">
-            <header className="h-16 px-6 flex items-center justify-between border-b border-red-600/30 bg-neutral-900">
+          <div className="flex-1 min-w-0 flex flex-col">
+            <header className="hidden md:flex h-16 px-6 items-center justify-between border-b border-red-600/30 bg-neutral-900">
               <h1 className="text-lg font-black tracking-widest uppercase">Trainer Panel</h1>
               <div className="flex items-center gap-3">
                 <span className="text-sm text-gray-400">Welcome back,</span>
@@ -223,15 +226,12 @@ export default function TrainerDashboardLayout() {
               </div>
             </header>
 
-            <main className="flex-1 px-6 pt-6 pb-28 overflow-y-auto">
+            <main className="flex-1 min-w-0 px-4 pt-4 md:px-6 md:pt-6 pb-28 overflow-y-auto">
               <Outlet />
             </main>
           </div>
         </div>
 
-        <main className="md:hidden px-4 pt-4 pb-28">
-          <Outlet />
-        </main>
       </div>
 
       <FloatingAttendance />
